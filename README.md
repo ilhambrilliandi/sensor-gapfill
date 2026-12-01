@@ -30,4 +30,4 @@ The neighbour fill runs low in this demo because room A reads about 2 µg/m³ ab
 
 ## Context
 
-I wrote this for a monthly indoor air-quality report pipeline (Python, pandas, ClickHouse, React, PPTX export), designed and built end to end with Claude Code (Claude Opus). This repo holds only the cleaning and gap-filling part, run on synthetic data.
+I wrote this for a monthly indoor air-quality report pipeline (Python, pandas, ClickHouse, React, PPTX export), designed and built end to end with Claude Code. This repo holds only the cleaning and gap-filling part, run on synthetic data.
