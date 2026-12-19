@@ -5,7 +5,7 @@ short dropouts, a long outage, a stuck reading and a run of readings the upstrea
 validator threw away. The pipeline finds the bad hours, fills them, and the chart
 shows the result next to the true values we started from.
 
-    uv run --with pandas --with matplotlib python demo.py
+    uv run python demo.py
 """
 
 from __future__ import annotations

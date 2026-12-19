@@ -2,7 +2,8 @@
 
 Tiered cascade per (room, metric):
   - Short gaps (<=2h): linear time-interp within the same room.
-  - Longer gaps (>2h): same-floor neighbour mean + bounded Gaussian
+  - Longer gaps (>2h): same-floor neighbour mean, shifted by how far this room
+    usually reads above or below its floor, + bounded Gaussian
     noise (sigma = that hour-of-day std-dev across the floor). Long outages
     fall through to this fill too, so gaps are always repaired when anchor
     data exists.
@@ -117,6 +118,19 @@ def _self_hour_stats(series: pd.Series) -> tuple[pd.Series, pd.Series]:
     return by_hour.mean(), by_hour.std().fillna(0.0)
 
 
+def _room_offset(series: pd.Series, floor_mean_by_hour: pd.Series, min_hours: int = 24) -> float:
+    """How far this room usually reads above (+) or below (-) the floor average
+    at the same hour of day, from the hours where the room has real readings.
+    Median, so a few odd hours don't move it. 0 when there is too little overlap
+    to trust (fewer than min_hours)."""
+    real = series.dropna()
+    if len(real) < min_hours:
+        return 0.0
+    diff = real - real.index.hour.map(floor_mean_by_hour).to_numpy()
+    diff = diff.dropna()
+    return float(diff.median()) if len(diff) >= min_hours else 0.0
+
+
 def _impute_one_room_metric(
     room_grid: pd.DataFrame,
     metric: str,
@@ -165,10 +179,13 @@ def _impute_one_room_metric(
     neighbor_target = gap_len > 2
 
     if neighbor_target.any():
+        offset = 0.0
         if floor_rooms:
             mean_by_h, std_by_h = _floor_hour_stats(full_grid, metric, floor_rooms)
             if mean_by_h.dropna().empty:
                 mean_by_h, std_by_h = _self_hour_stats(series)
+            else:
+                offset = _room_offset(series, mean_by_h)
         else:
             mean_by_h, std_by_h = _self_hour_stats(series)
         if not mean_by_h.dropna().empty:
@@ -176,7 +193,7 @@ def _impute_one_room_metric(
             base = pd.Series(
                 [mean_by_h.get(h, np.nan) for h in hours_of_day],
                 index=series.index,
-            )
+            ) + offset
             std = pd.Series(
                 [std_by_h.get(h, 0.0) for h in hours_of_day],
                 index=series.index,
